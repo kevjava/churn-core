@@ -492,7 +492,7 @@ describe('TaskService', () => {
       });
 
       // Simulate the task being overdue by setting next_due_at in the past
-      const twoDaysAgo = new Date(Date.now() - 2 * 86400000);
+      const twoDaysAgo = new Date(Date.now() - 2 * (24 * 60 * 60 * 1000));
       await db.setTaskNextDue(task.id, twoDaysAgo);
 
       const now = new Date();
