@@ -482,6 +482,31 @@ describe('TaskService', () => {
       expect(priority).toBeGreaterThan(0);
     });
 
+    test('recurring task priority resets after completion', async () => {
+      const task = await service.create({
+        title: 'Daily chore',
+        recurrence_pattern: {
+          mode: RecurrenceMode.CALENDAR,
+          type: RecurrenceType.DAILY,
+        },
+      });
+
+      // Simulate the task being overdue by setting next_due_at in the past
+      const twoDaysAgo = new Date(Date.now() - 2 * (24 * 60 * 60 * 1000));
+      await db.setTaskNextDue(task.id, twoDaysAgo);
+
+      const now = new Date();
+      const priorityBefore = await service.calculatePriority(task.id, now);
+      expect(priorityBefore).toBeGreaterThan(1.0); // Overdue
+
+      // Complete the task
+      await service.complete(task.id, now);
+
+      // Priority should reset to low value after completion
+      const priorityAfter = await service.calculatePriority(task.id, now);
+      expect(priorityAfter).toBeLessThan(0.5);
+    });
+
     test('time window crossing midnight works', async () => {
       const task = await service.create({
         title: 'Night task',

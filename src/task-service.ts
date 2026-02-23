@@ -2,6 +2,7 @@ import { Database } from './database';
 import {
   Task,
   TaskStatus,
+  CurveType,
   CreateTaskInput,
   UpdateTaskInput,
   TaskFilter,
@@ -222,7 +223,17 @@ export class TaskService implements DependencyChecker {
     }
 
     try {
-      const curve = CurveFactory.create(task.curve_config, this, task);
+      // Recurring tasks should always use accumulator curve with current recurrence
+      let config = task.curve_config;
+      if (task.recurrence_pattern) {
+        config = {
+          ...config,
+          type: CurveType.ACCUMULATOR,
+          recurrence: task.recurrence_pattern,
+        };
+      }
+
+      const curve = CurveFactory.create(config, this, task);
 
       if (this.isAsyncCurve(curve)) {
         return await curve.calculate(datetime);
